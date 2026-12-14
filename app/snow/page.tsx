@@ -5,6 +5,7 @@ import * as THREE from "three"
 import * as dat from "lil-gui"
 import Header from "@/components/Header"
 import Main from "@/components/Main"
+import { disposeScene } from "@/lib/disposeScene"
 import vertexShader from "@/app/snow/shaders/vertexShader.glsl"
 import fragmentShader from "@/app/snow/shaders/fragmentShader.glsl"
 
@@ -53,9 +54,10 @@ const Page : NextPage = () => {
     snowShaderGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
     snowShaderGeometry.setAttribute("size", new THREE.BufferAttribute(snowSizes, 1))
 
+    const snowflakeTexture = new THREE.TextureLoader().load("/textures/snowflake.png")
     const snowShaderMaterial = new THREE.ShaderMaterial({
       uniforms : {
-        pointTexture : { value : new THREE.TextureLoader().load("/textures/snowflake.png") },
+        pointTexture : { value : snowflakeTexture },
         size : { value : 2.0 }
       },
       vertexShader : vertexShader,
@@ -66,20 +68,15 @@ const Page : NextPage = () => {
     const snow = new THREE.Points(snowShaderGeometry, snowShaderMaterial)
     scene.add(snow)
 
+    let rafId = 0
     const render = () => {
       const positions = snow.geometry.attributes.position.array
 
       for (let i = 0; i < particleCount; i++) {
-        // 横方向のランダムな揺れ
         positions[i * 3] += Math.sin(positions[i * 3 + 1] * 0.01) * 0.1
-
-        // 下に落ちる動き
         positions[i * 3 + 1] -= 0.5
-
-        // 水平方向のランダムな揺れ
         positions[i * 3 + 2] += Math.cos(positions[i * 3 + 1] * 0.01) * 0.1
 
-        // 地面に到達したらリセット
         if (positions[i * 3 + 1] < -100) {
           positions[i * 3 + 1] = 100
           positions[i * 3] = Math.random() * 200 - 100
@@ -90,12 +87,12 @@ const Page : NextPage = () => {
       snow.geometry.attributes.position.needsUpdate = true
       snow.geometry.attributes.size.needsUpdate = true
 
-      window.requestAnimationFrame(render)
       renderer.render(scene, camera)
+      rafId = window.requestAnimationFrame(render)
     }
     render()
 
-    window.addEventListener("resize", () => {
+    const handleResize = () => {
       sizes.width = window.innerWidth
       sizes.height = window.innerHeight
 
@@ -103,8 +100,18 @@ const Page : NextPage = () => {
       camera.updateProjectionMatrix()
 
       renderer.setSize(sizes.width, sizes.height)
-      renderer.setPixelRatio(window.devicePixelRatio)
-    })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    }
+    window.addEventListener("resize", handleResize)
+
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      window.cancelAnimationFrame(rafId)
+      disposeScene(scene)
+      snowflakeTexture.dispose()
+      renderer.dispose()
+      gui.destroy()
+    }
   }, [])
 
   return (

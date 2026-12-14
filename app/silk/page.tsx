@@ -209,13 +209,12 @@ const Page : NextPage = () => {
      */
     const clock = new THREE.Clock();
 
+    let rafId = 0
     const animate = () => {
-        //時間取得
         const elapsedTime = clock.getElapsedTime();
         material.uniforms.uTime.value = elapsedTime;
-        // controls.update();
         renderer.render(scene, camera);
-        window.requestAnimationFrame(animate);
+        rafId = window.requestAnimationFrame(animate);
     };
 
     animate();
@@ -236,7 +235,12 @@ const Page : NextPage = () => {
     // クリーンアップ
     return () => {
       window.removeEventListener("resize", handleResize)
-      // window.removeEventListener("mousemove", handleMouseMove)
+      window.cancelAnimationFrame(rafId)
+      scene.remove(mesh)
+      geometry.dispose()
+      material.dispose()
+      renderer.dispose()
+      gui.destroy()
     }
   }, [])
 

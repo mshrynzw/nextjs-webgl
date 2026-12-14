@@ -152,6 +152,7 @@ const Page : NextPage = () => {
 
     // Anima
     const clock = new THREE.Clock()
+    let rafId = 0
     const render = () => {
       const elapsedTime = clock.getElapsedTime()
       material.uniforms.uTime.value = elapsedTime
@@ -160,15 +161,13 @@ const Page : NextPage = () => {
 
       camera.lookAt(Math.cos(elapsedTime), Math.sin(elapsedTime) * 0.5, Math.sin(elapsedTime) * 0.4)
 
-      scene.add(camera)
       controls.update()
-      window.requestAnimationFrame(render)
       renderer.render(scene, camera)
+      rafId = window.requestAnimationFrame(render)
     }
     render()
 
-    // Browser
-    window.addEventListener("resize", () => {
+    const handleResize = () => {
       sizes.width = window.innerWidth
       sizes.height = window.innerHeight
 
@@ -177,14 +176,26 @@ const Page : NextPage = () => {
 
       renderer.setSize(sizes.width, sizes.height)
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    })
+    }
+    window.addEventListener("resize", handleResize)
+
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      window.cancelAnimationFrame(rafId)
+      controls.dispose()
+      scene.remove(mesh)
+      geometry.dispose()
+      material.dispose()
+      renderer.dispose()
+      gui.destroy()
+    }
   }, [])
 
   return (
     <>
       <canvas id="canvas"></canvas>
-      <Header className=""/>
-      <Main className=""/>
+      <Header className="m-8 rounded-lg"/>
+      <Main className="shadow-2xl p-8 rounded-lg"/>
     </>
   )
 }

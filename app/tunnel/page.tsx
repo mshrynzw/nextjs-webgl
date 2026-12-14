@@ -6,6 +6,7 @@ import * as dat from "lil-gui"
 import { Vector3 } from "three"
 import Header from "@/components/Header"
 import Main from "@/components/Main"
+import { disposeScene } from "@/lib/disposeScene"
 
 // tslint:disable-next-line:no-var-requires
 const Perlin = require("perlin.js")
@@ -109,6 +110,7 @@ const Page : NextPage = () => {
     }
 
     let percentage = 0
+    let rafId = 0
     const render = () => {
       percentage += 0.001
       const p1 = path.getPointAt(percentage % 1)
@@ -117,12 +119,12 @@ const Page : NextPage = () => {
       camera.lookAt(p2)
       pointLight.position.set(p2.x, p2.y, p2.z)
 
-      window.requestAnimationFrame(render)
       renderer.render(scene, camera)
+      rafId = window.requestAnimationFrame(render)
     }
     render()
 
-    window.addEventListener("resize", () => {
+    const handleResize = () => {
       sizes.width = window.innerWidth
       sizes.height = window.innerHeight
 
@@ -130,8 +132,17 @@ const Page : NextPage = () => {
       camera.updateProjectionMatrix()
 
       renderer.setSize(sizes.width, sizes.height)
-      renderer.setPixelRatio(window.devicePixelRatio)
-    })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    }
+    window.addEventListener("resize", handleResize)
+
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      window.cancelAnimationFrame(rafId)
+      disposeScene(scene)
+      renderer.dispose()
+      gui.destroy()
+    }
   }, [])
 
   return (

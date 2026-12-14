@@ -10,6 +10,7 @@ import fragmentShader from "@/app/cube/shaders/fragmentShader.glsl"
 // import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass"
 import Header from "@/components/Header"
 import Main from "@/components/Main"
+import { disposeBackground } from "@/lib/disposeScene"
 
 const Page : NextPage = () => {
   const canvasRef = useRef<HTMLElement | null>(null)
@@ -120,6 +121,7 @@ const Page : NextPage = () => {
     // Animation
     let cameraZ = 0
     let layer = 0
+    let rafId = 0
     const render = () => {
       cameraZ -= 0.05
       camera.position.z = cameraZ
@@ -140,17 +142,16 @@ const Page : NextPage = () => {
         const removedEdge = edges.shift()
         if (removedEdge) {
           scene.remove(removedEdge)
+          removedEdge.geometry.dispose()
         }
       }
 
-      window.requestAnimationFrame(render)
       renderer.render(scene, camera)
-      // composer.render()
+      rafId = window.requestAnimationFrame(render)
     }
     render()
 
-    // ブラウザのリサイズ操作
-    window.addEventListener("resize", () => {
+    const handleResize = () => {
       sizes.width = window.innerWidth
       sizes.height = window.innerHeight
 
@@ -159,9 +160,25 @@ const Page : NextPage = () => {
 
       renderer.setSize(sizes.width, sizes.height)
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    }
+    window.addEventListener("resize", handleResize)
 
-      // composer.setSize(sizes.width, sizes.height)
-    })
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      window.cancelAnimationFrame(rafId)
+      cubes.forEach((cube) => scene.remove(cube))
+      edges.forEach((edge) => {
+        scene.remove(edge)
+        edge.geometry.dispose()
+      })
+      cubeGeometry.dispose()
+      cubeMaterial.dispose()
+      cubeTexture.dispose()
+      edgeMaterial.dispose()
+      disposeBackground(scene)
+      renderer.dispose()
+      gui.destroy()
+    }
   }, [])
 
   return (

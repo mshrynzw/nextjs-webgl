@@ -22,23 +22,37 @@ body {
 }
 
 header {
+    position: relative;
+    z-index: 1;
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
     padding: 20px;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 header .logo {
     font-size: 35px;
+    flex-shrink: 0;
 }
 
 header ul {
     list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px 20px;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 header ul li {
     display: inline-block;
-    margin-right: 25px;
+    flex-shrink: 0;
 }
 
 header ul li a {

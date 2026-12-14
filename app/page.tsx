@@ -5,6 +5,7 @@ import * as dat from "lil-gui"
 import * as THREE from "three"
 import Header from "@/components/Header"
 import Main from "@/components/Main"
+import { disposeScene } from "@/lib/disposeScene"
 
 // tslint:disable-next-line:no-var-requires
 const Perlin = require("perlin.js")
@@ -82,9 +83,10 @@ const Rainbow : NextPage = () => {
     pointLight.position.set(0, -1, 5)
     scene.add(pointLight)
 
+    let rafId = 0
     const render = () => {
-      camera.position.set(5, 0, 5) // カメラの位置を設定（例: z軸方向に5の位置）
-      camera.lookAt(0, 0, -5) // カメラが原点を向くように設定
+      camera.position.set(5, 0, 5)
+      camera.lookAt(0, 0, -5)
 
       for (let i = 0; i < lineNum; i++) {
         const lineTop = lineArrTop[i]
@@ -118,13 +120,12 @@ const Rainbow : NextPage = () => {
         lineBottom.geometry.attributes.position.needsUpdate = true
       }
 
-      window.requestAnimationFrame(render)
       renderer.render(scene, camera)
+      rafId = window.requestAnimationFrame(render)
     }
     render()
 
-    // ブラウザのリサイズ操作
-    window.addEventListener("resize", () => {
+    const handleResize = () => {
       sizes.width = window.innerWidth
       sizes.height = window.innerHeight
 
@@ -132,8 +133,17 @@ const Rainbow : NextPage = () => {
       camera.updateProjectionMatrix()
 
       renderer.setSize(sizes.width, sizes.height)
-      renderer.setPixelRatio(window.devicePixelRatio)
-    })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    }
+    window.addEventListener("resize", handleResize)
+
+    return () => {
+      window.removeEventListener("resize", handleResize)
+      window.cancelAnimationFrame(rafId)
+      disposeScene(scene)
+      renderer.dispose()
+      gui.destroy()
+    }
   }, [])
 
   return (
