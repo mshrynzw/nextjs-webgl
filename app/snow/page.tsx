@@ -55,6 +55,7 @@ const Page : NextPage = () => {
     snowShaderGeometry.setAttribute("size", new THREE.BufferAttribute(snowSizes, 1))
 
     const snowflakeTexture = new THREE.TextureLoader().load("/textures/snowflake.png")
+    snowflakeTexture.colorSpace = THREE.SRGBColorSpace
     const snowShaderMaterial = new THREE.ShaderMaterial({
       uniforms : {
         pointTexture : { value : snowflakeTexture },
@@ -63,7 +64,9 @@ const Page : NextPage = () => {
       vertexShader : vertexShader,
       fragmentShader : fragmentShader,
       transparent : true,
-      depthTest : false
+      depthTest : false,
+      depthWrite : false,
+      blending : THREE.NormalBlending
     })
     const snow = new THREE.Points(snowShaderGeometry, snowShaderMaterial)
     scene.add(snow)
